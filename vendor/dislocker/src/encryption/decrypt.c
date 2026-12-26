@@ -26,6 +26,7 @@
 #include "dislocker/encryption/diffuser.h"
 #include "dislocker/encryption/decrypt.h"
 #include "dislocker/encryption/encommon.priv.h"
+#include "dislocker/metadata/datums.h"
 
 
 
@@ -79,6 +80,13 @@ int decrypt_key(
 	uint8_t mac_second[AUTHENTICATOR_LENGTH];
 
 
+	/* LOCAL PATCH: on failure, callers free what they find here */
+	*output = NULL;
+
+	/* LOCAL PATCH: what gets decrypted is always a key datum */
+	if(input_size < sizeof(datum_key_t))
+		return FALSE;
+
 	/*
 	 * Allocate output buffer
 	 */
@@ -95,7 +103,11 @@ int decrypt_key(
 	/*
 	 * Set key which is used to decrypt (already extracted from a datum_key_t structure)
 	 */
-	AES_SETENC_KEY(&ctx, key, keybits);
+	if(AES_SETENC_KEY(&ctx, key, keybits) != 0) /* LOCAL PATCH: the length comes from the drive */
+	{
+		dis_printf(L_ERROR, "Invalid key size: %u bits.\n", keybits);
+		return FALSE;
+	}
 
 
 	/*
@@ -158,6 +170,13 @@ int decrypt_key(
 	}
 
 	dis_printf(L_DEBUG, "Ok, they match!\n");
+
+	/* LOCAL PATCH: the size inside must not go past what was decrypted */
+	if(((datum_header_safe_t*) *output)->datum_size > input_size)
+	{
+		dis_printf(L_ERROR, "The decrypted key has an invalid size.\n");
+		return FALSE;
+	}
 
 	memset(mac_first,  0, AUTHENTICATOR_LENGTH);
 	memset(mac_second, 0, AUTHENTICATOR_LENGTH);

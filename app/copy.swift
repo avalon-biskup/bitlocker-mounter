@@ -215,9 +215,13 @@ final class CopyEngine: @unchecked Sendable {
         // Extended attributes (tags, Finder info); FAT would scatter them in extra "._" files
         if Self.keepsAttributes(dest) { _ = copyfile(i.src, tmp, nil, copyfile_flags_t(COPYFILE_XATTR | COPYFILE_NOFOLLOW)) }
         Self.stamp(i.src, tmp)
-        let exists = lstat(final, &s) == 0
-        if exists && !replace { throw Failed(why: L("A file with the same name appeared during the copy.")) }
-        guard rename(tmp, final) == 0 else { throw Failed(why: String(cString: strerror(errno))) }
+        // Never over a file that appeared meanwhile: macOS checks that itself in one step, or we do where the file system can't
+        if replace { guard rename(tmp, final) == 0 else { throw Failed(why: String(cString: strerror(errno))) } }
+        else if renamex_np(tmp, final, UInt32(RENAME_EXCL)) != 0 {
+            let e = errno
+            if e == EEXIST || lstat(final, &s) == 0 { throw Failed(why: L("A file with the same name appeared during the copy.")) }
+            guard e == ENOTSUP || e == EINVAL, rename(tmp, final) == 0 else { throw Failed(why: String(cString: strerror(e))) }
+        }
         done = true; if !recopy { result.copied += 1; result.bytes += i.size }
         let e = Entry(r: i.rel, d: rel, s: i.size, m: i.mtime, h: h, v: false); write(e); return e
     }

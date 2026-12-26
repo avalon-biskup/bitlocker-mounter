@@ -4,7 +4,7 @@ Opens BitLocker drives on Apple silicon Macs (macOS 15+), read-only or read/writ
 
     drive → blserve (dislocker + private local NFS server) → decrypted disk image → macOS / Paragon NTFS → Finder
 
-- `app/` – the SwiftUI app: `main` (drives, menus), `keys` (unlocking), `copy` (Copy & Verify), `health` (history, speed,
+- `app/` – the SwiftUI app: `main` (drives, menus), `home` (main window), `welcome` (first launch), `keys` (unlocking), `copy` (Copy & Verify), `health` (history, speed,
   surface scan), `info` (Drive Info), `saved` (keychain), `intents` (Shortcuts)
 - `languages/` – one text file per language, managed with `./language.py`
 - `helper/blserve.c` – unlocks the volume and serves it, sandboxed, to macOS only

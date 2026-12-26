@@ -49,6 +49,9 @@ static const char* states_str[] =
  */
 void print_volume_header(DIS_LOGS level, dis_metadata_t dis_meta)
 {
+	if(!dis_stdio_shows(level)) /* LOCAL PATCH */
+		return;
+
 	if(!dis_meta)
 		return;
 
@@ -109,6 +112,9 @@ static const char* get_state_str(dis_metadata_state_t state)
  */
 void print_information(DIS_LOGS level, dis_metadata_t dis_meta)
 {
+	if(!dis_stdio_shows(level)) /* LOCAL PATCH */
+		return;
+
 	if(!dis_meta)
 		return;
 
@@ -145,6 +151,9 @@ void print_information(DIS_LOGS level, dis_metadata_t dis_meta)
  */
 void print_dataset(DIS_LOGS level, dis_metadata_t dis_meta)
 {
+	if(!dis_stdio_shows(level)) /* LOCAL PATCH */
+		return;
+
 	if(!dis_meta)
 		return;
 
@@ -182,6 +191,9 @@ void print_dataset(DIS_LOGS level, dis_metadata_t dis_meta)
  */
 void print_eow_infos(DIS_LOGS level, dis_metadata_t dis_meta)
 {
+	if(!dis_stdio_shows(level)) /* LOCAL PATCH */
+		return;
+
 	if(!dis_meta)
 		return;
 
@@ -215,6 +227,9 @@ void print_eow_infos(DIS_LOGS level, dis_metadata_t dis_meta)
  */
 void print_data(DIS_LOGS level, dis_metadata_t dis_meta)
 {
+	if(!dis_stdio_shows(level)) /* LOCAL PATCH */
+		return;
+
 	// Check parameters
 	if(!dis_meta)
 		return;

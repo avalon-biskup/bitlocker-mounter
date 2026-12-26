@@ -477,6 +477,20 @@
 "“%@” was unlocked for reading in %lld s." = "„%@“ wurde in %lld s zum Lesen entsperrt.";
 "“%@” wasn't closed properly last time, so it is open for reading only. Run an error check on it in Windows. To write to it before that, lock it and unlock it again." = "„%@“ wurde letztes Mal nicht richtig geschlossen und ist daher nur zum Lesen geöffnet. Führen Sie in Windows eine Fehlerprüfung aus. Um vorher darauf zu schreiben, sperren Sie das Laufwerk und entsperren Sie es erneut.";
 "“%@” wasn't closed properly last time. Check your recent files, and run an error check on it in Windows when you can." = "„%@“ wurde letztes Mal nicht richtig geschlossen. Prüfen Sie Ihre neuesten Dateien und führen Sie bei Gelegenheit in Windows eine Fehlerprüfung aus.";
+"Drives" = "Laufwerke";
+"Used" = "Belegt";
+"%@ is installed on this Mac, so you can write to NTFS drives too." = "%@ ist auf diesem Mac installiert. Sie können also auch auf NTFS-Laufwerke schreiben.";
+"Most BitLocker drives use NTFS. macOS can read it, but not write to it. To add or change files, install an NTFS driver, such as Paragon NTFS or Tuxera NTFS. exFAT and FAT drives can be written without one." = "Die meisten BitLocker-Laufwerke verwenden NTFS. macOS kann es lesen, aber nicht darauf schreiben. Um Dateien hinzuzufügen oder zu ändern, installieren Sie einen NTFS-Treiber wie Paragon NTFS oder Tuxera NTFS. Auf exFAT- und FAT-Laufwerke kann ohne Treiber geschrieben werden.";
+"NTFS is read-only without a driver" = "NTFS ist ohne Treiber schreibgeschützt";
+"No NTFS driver was found on this Mac." = "Auf diesem Mac wurde kein NTFS-Treiber gefunden.";
+"No NTFS driver was found, so an NTFS drive will still open read-only." = "Es wurde kein NTFS-Treiber gefunden. Ein NTFS-Laufwerk wird daher trotzdem nur zum Lesen geöffnet.";
+"Open BitLocker drives on your Mac" = "BitLocker-Laufwerke auf Ihrem Mac öffnen";
+"The keychain refused to save it (%@)." = "Der Schlüsselbund hat das Sichern abgelehnt (%@).";
+"This drive can't be recognized reliably, so its password can't be saved." = "Dieses Laufwerk lässt sich nicht zuverlässig wiedererkennen, daher kann sein Passwort nicht gesichert werden.";
+"Unlock a drive with its password, recovery key or key file, then use it in Finder." = "Entsperren Sie ein Laufwerk mit Passwort, Wiederherstellungsschlüssel oder Schlüsseldatei und verwenden Sie es dann im Finder.";
+"Welcome to BitLocker Mounter" = "Willkommen bei BitLocker Mounter";
+"Your changes are saved and the drive is locked again first." = "Zuerst werden Ihre Änderungen gesichert und das Laufwerk wird wieder gesperrt.";
+
 /* Messages of the unlocking tool (helper/blctl) */
 "A file on this drive is open. Close it and try again." = "Eine Datei auf diesem Laufwerk ist geöffnet. Schließen Sie sie und versuchen Sie es erneut.";
 "Could not attach the decrypted volume" = "Das entschlüsselte Volume konnte nicht verbunden werden";

@@ -130,7 +130,8 @@ find_virtualization_linear_from_metafile(dis_metadata_t dis_meta,
 		/* datum_size is u16 in LE and may be stored in a wider field; mask to 16 bits */
 		size_t dsize = ((size_t)h.datum_size) & 0xffff;
 
-		if(dsize < sizeof(datum_header_safe_t) || dsize > 0x1000)
+		/* LOCAL PATCH: at least the fields read from it (was: only the generic header) */
+		if(dsize < offsetof(datum_virtualization_t, xinfo) || dsize > 0x1000)
 			continue;
 		if(h.value_type != DATUMS_VALUE_VIRTUALIZATION_INFO)
 			continue;
@@ -435,6 +436,14 @@ static int check_volume_header(dis_metadata_t dis_meta, int volume_fd, off_t dis
 	if(volume_header->sector_size == 0)
 	{
 		dis_printf(L_ERROR, "The sector size found is null.\n");
+		return FALSE;
+	}
+
+	/* LOCAL PATCH: sizes that exist; buffers and AES work on whole sectors of this size */
+	if(volume_header->sector_size != 512 && volume_header->sector_size != 1024 &&
+	   volume_header->sector_size != 2048 && volume_header->sector_size != 4096)
+	{
+		dis_printf(L_ERROR, "Invalid sector size: %hu.\n", volume_header->sector_size);
 		return FALSE;
 	}
 
@@ -1085,7 +1094,11 @@ static int get_metadata_lazy_checked(
 			break;
 		}
 		else
+		{
+			/* LOCAL PATCH: when no copy was valid, the last one was used after being freed */
 			dis_free(*metadata);
+			*metadata = NULL;
+		}
 	}
 
 	if(current > 3)

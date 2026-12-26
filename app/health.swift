@@ -162,14 +162,6 @@ final class Flag: @unchecked Sendable { private let m = NSLock(); private var v 
 
 // MARK: - Views
 
-struct Sparkline: View {
-    let samples: ArraySlice<Sample>
-    var body: some View {
-        Chart(samples) { s in LineMark(x: .value("t", s.date), y: .value("v", s.read + s.write)).interpolationMethod(.monotone) }
-            .chartXAxis(.hidden).chartYAxis(.hidden).foregroundStyle(.secondary).accessibilityHidden(true)
-    }
-}
-
 /// Which drive Info, Speed & Health is about. Follows the drive as it is unlocked and locked.
 struct HealthWindow: View {
     let id: String

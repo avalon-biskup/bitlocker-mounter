@@ -361,6 +361,7 @@ func bytes(_ n: Double) -> String { ByteCountFormatter.string(fromByteCount: Int
     @Published var log: [Note] = []
     @Published var awake = false
     @Published var error: String?
+    @Published var welcome = false
     @Published var scanned = false
     @Published var scanning = false
     @Published var backedUp = Set(UserDefaults.standard.stringArray(forKey: "headersBackedUp") ?? []) { didSet { UserDefaults.standard.set(Array(backedUp), forKey: "headersBackedUp") } }
@@ -423,7 +424,7 @@ func bytes(_ n: Double) -> String { ByteCountFormatter.string(fromByteCount: Int
         let name = drives.first { $0.id == d.id }?.unlocked?.volume ?? d.name, key = d.key
         let p = Saved.Prefs(recovery: kind == .recovery, write: write, auto: auto, name: name, kind: kind)
         let value = kind == .clear ? "-" : secret
-        if let err = await Task.detached(operation: { Saved.save(key, secret: value, prefs: p) }).value { tell(.warn, L("The key for “\(name)” wasn't saved: \(err)"), about: name); return }
+        if let err = await Task.detached(operation: { Saved.save(key, secret: value, prefs: p) }).value { saved = Saved.all(); tell(.warn, L("The key for “\(name)” wasn't saved: \(err)"), about: name); return }
         saved = Saved.all()
         record(.good, auto ? L("The key for “\(name)” is saved in the keychain, and it will unlock automatically when connected.") : L("The key for “\(name)” is saved in the keychain."))
     }
@@ -701,92 +702,6 @@ struct UnlockProgress: View {
     }
 }
 
-struct Row: View {
-    let drive: Drive
-    @EnvironmentObject var model: Model
-    @Binding var sheet: Drive?
-    @Environment(\.openWindow) private var openWindow
-    var body: some View {
-        let job = model.jobs[drive.id], l = model.live[drive.device]
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 14) {
-                Image(systemName: drive.unlocked == nil ? "lock.fill" : "lock.open.fill").font(.title2).frame(width: 30)
-                    .foregroundStyle(drive.unlocked == nil ? Color.red : .green)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(drive.unlocked?.volume ?? drive.name).font(.headline)
-                        if let p = model.saved[drive.key] {
-                            Image(systemName: p.auto ? "key.fill" : "key").font(.caption).foregroundStyle(.secondary)
-                                .help(p.auto ? "Its key is saved in the keychain. Unlocks automatically when connected." : "Its key is saved in the keychain.")
-                                .accessibilityLabel(p.auto ? "Unlocks automatically" : "Key saved")
-                        }
-                    }
-                    let detail = Text(drive.detail + " · " + (drive.unlocked.map { $0.readOnly ? L("Read only") : L("Read and write") } ?? L("Locked"))).font(.callout).foregroundStyle(.secondary)
-                    if let k = drive.link {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 4) { detail; Text("·").font(.callout).foregroundStyle(.secondary); LinkLabel(link: k) }.fixedSize()
-                            VStack(alignment: .leading, spacing: 2) { detail.fixedSize(horizontal: false, vertical: true); LinkLabel(link: k) }
-                        }
-                    } else { detail }
-                }
-                Spacer()
-                if job == nil {
-                    if let u = drive.unlocked {
-                        Button("Show in Finder") { NSWorkspace.shared.open(URL(fileURLWithPath: u.path)) }
-                        Button("Eject") { Task { await model.eject(drive) } }.help("Save everything, lock the drive and disconnect it")
-                        Menu {
-                            Button("Drive Info…") { openWindow(id: "info", value: drive.id) }
-                            Button("Speed & Health…") { openWindow(id: "health", value: drive.id) }
-                            Button("Copy & Verify…") { model.copier.suggest(destination: u); openWindow(id: "copy") }
-                            SavedMenu(drive: drive, canUnlock: false)
-                            Divider()
-                            Button("Lock Without Ejecting") { Task { await model.eject(drive, keepConnected: true) } }
-                            if !u.readOnly { Button("Save Everything Now") { model.saveNow(drive) } }
-                            Divider()
-                            Button("Back Up Unlock Header…") { model.backUpHeader(drive) }
-                        } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("More actions")
-                    } else {
-                        Button("Unlock…") { sheet = drive }
-                        Menu { Button("Drive Info…") { openWindow(id: "info", value: drive.id) }; Button("Speed & Health…") { openWindow(id: "health", value: drive.id) }; SavedMenu(drive: drive, canUnlock: true) } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("More actions")
-                    }
-                }
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                if let job, job.asking, sheet == nil { UncleanQuestion(id: drive.id) }
-                else if let job { JobView(job: job, live: l) }
-                else if drive.unlocked != nil, let l {
-                    HStack {
-                        StatusLine(live: l, readOnly: drive.unlocked!.readOnly)
-                        Spacer()
-                        if l.active, let s = model.samples[drive.device], s.count > 4 { Sparkline(samples: s.suffix(120)).frame(width: 120, height: 22) }
-                    }
-                    if l.total > 0 {
-                        ProgressView(value: Double(l.total - l.free), total: Double(l.total)).tint(Double(l.free) < Double(l.total) * 0.05 ? .orange : .accentColor)
-                        Text("\(bytes(Double(l.free))) free of \(bytes(Double(l.total)))").font(.caption).foregroundStyle(.secondary)
-                    }
-                    if model.needsBackup(drive) {
-                        HStack {
-                            Image(systemName: "lifepreserver").foregroundStyle(.secondary)
-                            Text("Back up this drive's unlock header, in case it ever gets damaged.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            Spacer()
-                            Button("Back Up…") { model.backUpHeader(drive) }.controlSize(.small)
-                            Button("Not Now") { model.dismissBackup(drive) }.controlSize(.small).buttonStyle(.borderless)
-                        }
-                    }
-                }
-            }.padding(.leading, 44)
-        }
-        .padding(.vertical, 8)
-        .dropDestination(for: URL.self) { urls, _ in // drop files on an unlocked drive to copy them there, verified
-            guard let u = drive.unlocked, !u.readOnly, urls.allSatisfy(\.isFileURL), !model.copier.running else { return false }
-            model.copier.suggest(destination: u, sources: urls); openWindow(id: "copy"); return true
-        }
-        .contextMenu {
-            Button("Drive Info…") { openWindow(id: "info", value: drive.id) }
-            if drive.isImage && drive.unlocked == nil { Button("Remove from List") { model.removeImage(drive) } } }
-    }
-}
-
 struct SavedMenu: View {
     let drive: Drive, canUnlock: Bool
     @EnvironmentObject var model: Model
@@ -870,52 +785,6 @@ struct NoteView: View {
     var body: some View { Label { Text(note.text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: style.0).foregroundStyle(style.1) } }
 }
 
-struct ContentView: View {
-    @EnvironmentObject var model: Model
-    @State private var sheet: Drive?
-    @Environment(\.openWindow) private var openWindow
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(model.notes) { n in
-                HStack(alignment: .firstTextBaseline) {
-                    NoteView(note: n); Spacer()
-                    if let id = n.reopen, let d = model.drives.first(where: { $0.id == id }), d.unlocked == nil, model.jobs[id] == nil {
-                        Button("Unlock…") { model.notes.removeAll { $0.id == n.id }; if let p = model.saved[d.key] { Task { await model.unlockSaved(d, p) } } else { sheet = d } }.controlSize(.small)
-                    }
-                    Button { model.notes.removeAll { $0.id == n.id } } label: { Image(systemName: "xmark") }.buttonStyle(.borderless).accessibilityLabel("Dismiss")
-                }
-                .padding(10).background(NoteView(note: n).style.1.opacity(0.12))
-                Divider()
-            }
-            if model.drives.isEmpty {
-                ContentUnavailableView { Label(model.scanned ? "No locked drives found" : "Looking for drives…", systemImage: "externaldrive.badge.questionmark") }
-                    description: { Text(model.scanned ? "Plug in a BitLocker drive and it will appear here. If macOS says the disk isn't readable, choose Ignore, not Initialize." : "") }
-            } else { List(model.drives) { Row(drive: $0, sheet: $sheet) }.listStyle(.inset) }
-            Divider()
-            HStack(spacing: 8) {
-                if model.scanning { ProgressView().controlSize(.mini); Text("Looking for drives…") }
-                else if model.awake { Image(systemName: "cup.and.saucer.fill"); Text("Keeping your Mac awake while files are moving") }
-                else { Text(summary) }
-                Spacer()
-            }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12).frame(height: 26)
-        }
-        .frame(minWidth: 580, minHeight: 470) // room for the unlock sheet
-        .toolbar {
-            Button { openWindow(id: "copy") } label: { Label("Copy & Verify", systemImage: "checkmark.shield") }.help("Copy files, then read them back from the drive to prove they are identical")
-            Button { openWindow(id: "log") } label: { Label("Activity", systemImage: "list.bullet.rectangle") }.help("See what the app has done")
-            Button { model.addImage() } label: { Label("Open Image", systemImage: "doc.badge.plus") }.help("Open a raw image of a BitLocker volume")
-            Button { model.refresh() } label: { Label("Refresh", systemImage: "arrow.clockwise") }.help("Look for drives again")
-        }
-        .sheet(item: $sheet) { UnlockSheet(drive: $0) }
-        .alert("BitLocker Mounter", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) { Button("OK") {} } message: { Text(model.error ?? "") }
-        .onAppear { model.start() }
-    }
-    var summary: String {
-        let n = model.drives.filter { $0.unlocked != nil }.count
-        return n == 0 ? L("No drives unlocked") : n == 1 ? L("1 drive unlocked") : L("\(n) drives unlocked")
-    }
-}
-
 struct LogView: View {
     @EnvironmentObject var model: Model
     var body: some View {
@@ -987,13 +856,18 @@ final class Delegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows v: Bool) -> Bool { true }
     // Quitting, logging out or shutting down ejects unlocked drives first, so nothing is left unwritten.
     func applicationShouldTerminate(_ s: NSApplication) -> NSApplication.TerminateReply {
-        let open = Model.shared.drives.filter { $0.unlocked != nil }
-        let copier = Copier.shared
-        if open.isEmpty && !copier.running { return .terminateNow }
+        let m = Model.shared, copier = Copier.shared
+        // An unlock past the permission prompt is about to leave a drive open, and an eject is about to finish: wait for both.
+        func busy() -> Bool { m.jobs.values.contains { $0.kind != .unlock || $0.step != "auth" } }
+        if !busy() && !copier.running && !m.drives.contains(where: { $0.unlocked != nil }) { return .terminateNow }
         Task { @MainActor in
             await copier.stop() // it can be resumed
+            while busy() {
+                for (id, j) in m.jobs where j.asking { m.answer(id, write: false) }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
             var ok = true
-            for d in open { ok = await Model.shared.eject(d) && ok }
+            for d in m.drives where d.unlocked != nil { ok = await Model.shared.eject(d) && ok }
             s.reply(toApplicationShouldTerminate: ok)
         }
         return .terminateLater
@@ -1006,9 +880,10 @@ final class Delegate: NSObject, NSApplicationDelegate {
     @AppStorage("menuBar") private var menuBar = true
     var body: some Scene {
         Window("BitLocker Mounter", id: "main") { ContentView().environmentObject(model) }
-            .defaultSize(width: 660, height: 420)
+            .defaultSize(width: 900, height: 540)
             .commands {
                 CommandGroup(replacing: .newItem) { Button("Open Image…") { Model.shared.addImage() }.keyboardShortcut("o") ; Button("Refresh") { Model.shared.refresh() }.keyboardShortcut("r") }
+                CommandGroup(replacing: .help) { WelcomeButton() }
                 CommandMenu("Drive") {
                     DriveMenus(drives: model.drives)
                     Divider()

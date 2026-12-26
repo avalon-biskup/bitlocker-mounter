@@ -12,6 +12,7 @@ fail() { echo "$1" >&2; exit "${2:-1}"; }
 [ "$(id -u)" != 0 ] || fail "Run this without sudo."
 BASE="$(getconf DARWIN_USER_CACHE_DIR)bitlocker-mounter" # unlike the temporary folder, macOS doesn't clean this one while a drive is open
 CMD="$1"; DEV="$2"; MODE="$3"; KIND="$4"
+[[ "$DEV" != *$'\n'* ]] || fail "Invalid device." # it is written to files read line by line
 case "$DEV" in
   /dev/*) [[ "$DEV" =~ ^/dev/disk[0-9]+(s[0-9]+)?$ ]] || fail "Invalid device."; ID="${DEV#/dev/}" ;;
   /*) ID="img-$(printf %s "$DEV" | md5 -q | cut -c1-16)"
@@ -70,10 +71,12 @@ supervise() { # tears everything down once the volume is ejected (Finder, app, d
   while :; do
     sleep 0.5; n=$((n+1))
     if [ ! -e "$where" ]; then ours "$img" && diskutil unmount force "$img" >/dev/null 2>&1; teardown "$img" "$pid" force; finish; result unplugged; return; fi
-    # Cheap check twice a second; the full one (the PID could have been reused) every 5 s or once something looks wrong.
+    # Twice a second only what the shell can check by itself. Looking at the mount table takes two more processes: once
+    # a second. That the PID and the disk number are still ours: every 5 s, or once something looks wrong.
     if kill -0 "$pid" 2>/dev/null && { [ $((n % 10)) != 0 ] && [ $dead = 0 ] || alive "$pid"; }; then dead=0; else dead=$((dead+1)); fi # one failed check proves nothing
     if [ $dead -ge 4 ]; then umount -f "$NFS" 2>/dev/null; ours "$img" && diskutil unmount force "$img" >/dev/null 2>&1; teardown "$img" "$pid" force; finish; result crashed; return; fi
-    if ours "$img" && mounted "$img"; then gone=0; continue; fi
+    if [ $gone = 0 ] && [ -e "/dev/$img" ] && [ $((n % 2)) != 0 ]; then continue; fi
+    if { [ $gone = 0 ] && [ $((n % 10)) != 0 ] && [ -e "/dev/$img" ] || ours "$img"; } && mounted "$img"; then gone=0; continue; fi
     gone=$((gone+1)); [ $gone -lt 2 ] && ours "$img" && continue
     if teardown "$img" "$pid"; then
       local r=unsaved; [ -n "$SAVED" ] && { r=locked; disconnect && r=safe; }
@@ -125,6 +128,8 @@ mount)
     case $RC in 3) fail "This volume isn't BitLocker-encrypted." 3 ;; 4) fail "$L" 4 ;; esac
     fail "Could not unlock the drive. $(printf '%s' "$L" | grep -v ERROR | tail -2)"
   fi
+  # From here on a drive is open: if the app is gone, writing to it must not end this script before the watcher runs
+  trap '' PIPE
   read -r _ PORT TOKEN SIZE RMODE <<< "$(printf '%s\n' "$OUT" | grep '^READY ')"; PID="$(printf '%s\n' "$OUT" | sed -n 's/^PID //p')"
   RO=""; [ "$RMODE" = ro ] && RO=1
   if ! E="$(mount_nfs -o vers=3,tcp,port=$PORT,mountport=$PORT,nolocks,rwsize=262144,hard,intr,deadtimeout=120,nobrowse${RO:+,rdonly} "127.0.0.1:/$TOKEN" "$NFS" 2>&1)"; then
@@ -168,7 +173,7 @@ read-header)
 restore-header)
   [ -f "$3" ] || fail "usage: blctl restore-header <device|image> <backup file> [force]"
   [ -e "$STATE" ] && fail "Eject the drive first."
-  exec "$HERE/blserve" "$DEV" restore-header "$3" $4
+  exec "$HERE/blserve" "$DEV" restore-header "$3" ${4:+"$4"}
   ;;
 *) fail "usage: blctl mount|unmount|lock|read-header|restore-header …" ;;
 esac

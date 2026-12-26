@@ -477,6 +477,20 @@
 "“%@” was unlocked for reading in %lld s." = "“%@”已解锁以供读取，用时 %lld 秒。";
 "“%@” wasn't closed properly last time, so it is open for reading only. Run an error check on it in Windows. To write to it before that, lock it and unlock it again." = "“%@”上次未正确关闭，因此仅以只读方式打开。请在 Windows 中对其运行错误检查。若要在此之前写入，请将其锁定后再次解锁。";
 "“%@” wasn't closed properly last time. Check your recent files, and run an error check on it in Windows when you can." = "“%@”上次未正确关闭。请检查最近的文件，并在方便时在 Windows 中对其运行错误检查。";
+"Drives" = "驱动器";
+"Used" = "已用";
+"%@ is installed on this Mac, so you can write to NTFS drives too." = "此Mac已安装%@，因此你也可以写入 NTFS 驱动器。";
+"Most BitLocker drives use NTFS. macOS can read it, but not write to it. To add or change files, install an NTFS driver, such as Paragon NTFS or Tuxera NTFS. exFAT and FAT drives can be written without one." = "大多数 BitLocker 驱动器使用 NTFS。macOS可以读取，但无法写入。若要添加或更改文件，请安装NTFS驱动程序，例如Paragon NTFS或Tuxera NTFS。exFAT 和 FAT 驱动器无需驱动程序即可写入。";
+"NTFS is read-only without a driver" = "没有驱动程序时，NTFS为只读";
+"No NTFS driver was found on this Mac." = "在此Mac上未找到NTFS驱动程序。";
+"No NTFS driver was found, so an NTFS drive will still open read-only." = "未找到NTFS驱动程序，因此 NTFS 驱动器仍将以只读方式打开。";
+"Open BitLocker drives on your Mac" = "在Mac上打开 BitLocker 驱动器";
+"The keychain refused to save it (%@)." = "钥匙串拒绝存储（%@）。";
+"This drive can't be recognized reliably, so its password can't be saved." = "无法可靠地识别此驱动器，因此无法存储其密码。";
+"Unlock a drive with its password, recovery key or key file, then use it in Finder." = "使用密码、恢复密钥或密钥文件解锁驱动器，然后在“访达”中使用。";
+"Welcome to BitLocker Mounter" = "欢迎使用 BitLocker Mounter";
+"Your changes are saved and the drive is locked again first." = "系统会先存储你的更改，并重新锁定驱动器。";
+
 /* Messages of the unlocking tool (helper/blctl) */
 "A file on this drive is open. Close it and try again." = "此驱动器上有文件打开。请关闭文件，然后重试。";
 "Could not attach the decrypted volume" = "无法连接已解密的宗卷";

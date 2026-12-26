@@ -190,6 +190,16 @@ void chomp(char* string)
 
 
 /**
+ * LOCAL PATCH: the print_*() functions walk structures read from the drive, trusting the sizes in
+ * them. They ran even when nothing was shown; now they do nothing unless their output is wanted.
+ */
+int dis_stdio_shows(DIS_LOGS level)
+{
+	return verbosity >= (int) level && verbosity > L_QUIET;
+}
+
+
+/**
  * Do as printf(3) but displaying nothing if verbosity is not high enough
  * Messages are redirected to the log file if specified into xstdio_init()
  *

@@ -477,6 +477,20 @@
 "“%@” was unlocked for reading in %lld s." = "“%@” è stata sbloccata in lettura in %lld s.";
 "“%@” wasn't closed properly last time, so it is open for reading only. Run an error check on it in Windows. To write to it before that, lock it and unlock it again." = "L’ultima volta “%@” non è stata chiusa correttamente, quindi è aperta in sola lettura. Esegui un controllo errori in Windows. Per scriverci prima, bloccala e sbloccala di nuovo.";
 "“%@” wasn't closed properly last time. Check your recent files, and run an error check on it in Windows when you can." = "L’ultima volta “%@” non è stata chiusa correttamente. Controlla i file recenti ed esegui un controllo errori in Windows quando puoi.";
+"Drives" = "Unità";
+"Used" = "Usato";
+"%@ is installed on this Mac, so you can write to NTFS drives too." = "%@ è installato su questo Mac, quindi puoi anche scrivere sulle unità NTFS.";
+"Most BitLocker drives use NTFS. macOS can read it, but not write to it. To add or change files, install an NTFS driver, such as Paragon NTFS or Tuxera NTFS. exFAT and FAT drives can be written without one." = "La maggior parte delle unità BitLocker usa NTFS. macOS può leggerlo, ma non scriverci. Per aggiungere o modificare file, installa un driver NTFS, come Paragon NTFS o Tuxera NTFS. Sulle unità exFAT e FAT si può scrivere senza driver.";
+"NTFS is read-only without a driver" = "NTFS è di sola lettura senza un driver";
+"No NTFS driver was found on this Mac." = "Su questo Mac non è stato trovato alcun driver NTFS.";
+"No NTFS driver was found, so an NTFS drive will still open read-only." = "Non è stato trovato alcun driver NTFS, quindi un’unità NTFS verrà comunque aperta in sola lettura.";
+"Open BitLocker drives on your Mac" = "Apri le unità BitLocker sul tuo Mac";
+"The keychain refused to save it (%@)." = "Il portachiavi non ha permesso di salvarla (%@).";
+"This drive can't be recognized reliably, so its password can't be saved." = "Questa unità non può essere riconosciuta in modo affidabile, quindi la sua password non può essere salvata.";
+"Unlock a drive with its password, recovery key or key file, then use it in Finder." = "Sblocca un’unità con la password, la chiave di recupero o il file chiave, poi usala nel Finder.";
+"Welcome to BitLocker Mounter" = "Ti diamo il benvenuto in BitLocker Mounter";
+"Your changes are saved and the drive is locked again first." = "Prima le modifiche vengono salvate e l’unità viene bloccata di nuovo.";
+
 /* Messages of the unlocking tool (helper/blctl) */
 "A file on this drive is open. Close it and try again." = "Un documento su questa unità è aperto. Chiudilo e riprova.";
 "Could not attach the decrypted volume" = "Impossibile collegare il volume decrittografato";

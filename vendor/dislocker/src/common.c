@@ -291,6 +291,9 @@ off_t dis_lseek(int fd, off_t offset, int whence)
  */
 void hexdump(DIS_LOGS level, uint8_t* data, size_t data_len)
 {
+	if(!dis_stdio_shows(level)) /* LOCAL PATCH */
+		return;
+
 	size_t i, j, max = 0;
 	size_t offset = 16;
 

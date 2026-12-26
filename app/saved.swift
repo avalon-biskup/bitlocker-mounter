@@ -31,14 +31,17 @@ enum Saved {
     }
     /// Stores the secret, replacing any older one. Returns an error message, or nil.
     static func save(_ key: String, secret: String, prefs p: Prefs) -> String? {
-        guard !key.isEmpty else { return "This drive can't be recognized reliably, so its password can't be saved." }
+        guard !key.isEmpty else { return L("This drive can't be recognized reliably, so its password can't be saved.") }
         SecItemDelete(query(key) as CFDictionary)
         var q = query(key)
         q[kSecAttrLabel as String] = "BitLocker Mounter: \(p.name)"
         q[kSecAttrDescription as String] = p.how == .password ? "BitLocker password" : p.how == .recovery ? "BitLocker recovery key" : "BitLocker key"
         q[kSecValueData as String] = Data(secret.utf8)
         let s = SecItemAdd(q as CFDictionary, nil)
-        guard s == errSecSuccess else { return "The keychain refused to save it (\(SecCopyErrorMessageString(s, nil) as String? ?? "error \(s)"))." }
+        guard s == errSecSuccess else {
+            UserDefaults.standard.removeObject(forKey: "saved." + key) // the older one is gone too: don't claim it is still there
+            return L("The keychain refused to save it (\(SecCopyErrorMessageString(s, nil) as String? ?? "\(s)")).")
+        }
         setPrefs(key, p); return nil
     }
     /// May show a macOS keychain prompt, so never call it on the main thread.

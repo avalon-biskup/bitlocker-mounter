@@ -41,6 +41,7 @@ enum DriveInfo {
 
     /// Reads bytes from a raw device in whole 4 KB blocks (raw devices refuse anything else).
     static func readRaw(_ dev: String, _ off: UInt64, _ n: Int) -> [UInt8]? {
+        guard off < 1 << 60 else { return nil } // positions come from the drive, which may be damaged
         let fd = open(dev, O_RDONLY); guard fd >= 0 else { return nil }; defer { close(fd) }
         let s = off & ~4095, l = Int((off - s + UInt64(n) + 4095) & ~4095)
         var b = [UInt8](repeating: 0, count: l)
@@ -165,7 +166,7 @@ enum DriveInfo {
     // MARK: NTFS, read from the unlocked (decrypted) volume
     static func ntfs(_ dev: String, mountedRW: Bool) -> [InfoRow] {
         guard let bs = readRaw(dev, 0, 512), String(decoding: bs[3..<11], as: UTF8.self) == "NTFS    " else { return [] }
-        let bps = Int(le(bs, 0x0B, 2)), spcRaw = Int(bs[0x0D]), spc = spcRaw > 0x80 ? 1 << (256 - spcRaw) : spcRaw, cluster = bps * spc
+        let bps = Int(le(bs, 0x0B, 2)), spcRaw = Int(bs[0x0D]), spc = spcRaw > 0x80 ? (spcRaw >= 244 ? 1 << (256 - spcRaw) : 0) : spcRaw, cluster = bps * spc
         let cpr = Int(Int8(bitPattern: bs[0x40])), rec = cpr > 0 ? cpr * cluster : 1 << -cpr
         let serial = le(bs, 0x48, 8)
         var r: [InfoRow] = [
@@ -175,7 +176,7 @@ enum DriveInfo {
             .init(key: "MFT starts at cluster", value: L("\(le(bs, 0x30, 8).formatted()), mirror at \(le(bs, 0x38, 8).formatted())")),
         ]
         // $Volume is MFT record 3: when the volume was formatted, its name, NTFS version and "dirty" flag
-        guard cluster > 0, rec >= 1024, rec <= 4096, var f = readRaw(dev, le(bs, 0x30, 8) * UInt64(cluster) + 3 * UInt64(rec), rec),
+        guard cluster > 0, rec >= 1024, rec <= 4096, le(bs, 0x30, 8) < (1 << 60) / UInt64(cluster), var f = readRaw(dev, le(bs, 0x30, 8) * UInt64(cluster) + 3 * UInt64(rec), rec),
               f.starts(with: Array("FILE".utf8)) else { return r }
         let usa = Int(le(f, 4, 2)), cnt = Int(le(f, 6, 2))
         let st = cnt > 1 ? rec / (cnt - 1) : 0 // 512 bytes, also on drives with 4 KB sectors

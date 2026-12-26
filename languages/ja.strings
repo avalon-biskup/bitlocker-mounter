@@ -477,6 +477,20 @@
 "“%@” was unlocked for reading in %lld s." = "“%@”を読み出し用に%lld秒でロック解除しました。";
 "“%@” wasn't closed properly last time, so it is open for reading only. Run an error check on it in Windows. To write to it before that, lock it and unlock it again." = "“%@”は前回正しく閉じられなかったため、読み出しのみで開いています。Windowsでエラーチェックを実行してください。その前に書き込むには、ロックしてからもう一度ロックを解除してください。";
 "“%@” wasn't closed properly last time. Check your recent files, and run an error check on it in Windows when you can." = "“%@”は前回正しく閉じられませんでした。最近使ったファイルを確認し、可能なときにWindowsでエラーチェックを実行してください。";
+"Drives" = "ドライブ";
+"Used" = "使用済み";
+"%@ is installed on this Mac, so you can write to NTFS drives too." = "このMacには%@がインストールされているため、NTFSドライブに書き込むこともできます。";
+"Most BitLocker drives use NTFS. macOS can read it, but not write to it. To add or change files, install an NTFS driver, such as Paragon NTFS or Tuxera NTFS. exFAT and FAT drives can be written without one." = "ほとんどのBitLockerドライブはNTFSを使用しています。macOSはNTFSを読み出せますが、書き込みはできません。ファイルを追加または変更するには、Paragon NTFSやTuxera NTFSなどのNTFSドライバをインストールしてください。exFATとFATのドライブには、ドライバなしで書き込めます。";
+"NTFS is read-only without a driver" = "ドライバがない場合、NTFSは読み出し専用です";
+"No NTFS driver was found on this Mac." = "このMacにNTFSドライバは見つかりませんでした。";
+"No NTFS driver was found, so an NTFS drive will still open read-only." = "NTFSドライバが見つからないため、NTFSドライブは読み出し専用で開きます。";
+"Open BitLocker drives on your Mac" = "BitLockerドライブをMacで開く";
+"The keychain refused to save it (%@)." = "キーチェーンに保存できませんでした（%@）。";
+"This drive can't be recognized reliably, so its password can't be saved." = "このドライブは確実に識別できないため、パスワードを保存できません。";
+"Unlock a drive with its password, recovery key or key file, then use it in Finder." = "パスワード、回復キー、またはキーファイルでドライブのロックを解除し、Finderで使用します。";
+"Welcome to BitLocker Mounter" = "BitLocker Mounterへようこそ";
+"Your changes are saved and the drive is locked again first." = "先に変更内容が保存され、ドライブが再びロックされます。";
+
 /* Messages of the unlocking tool (helper/blctl) */
 "A file on this drive is open. Close it and try again." = "このドライブのファイルが開いています。ファイルを閉じてやり直してください。";
 "Could not attach the decrypted volume" = "復号されたボリュームを接続できませんでした";

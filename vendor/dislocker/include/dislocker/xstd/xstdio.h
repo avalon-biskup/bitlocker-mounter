@@ -63,6 +63,8 @@ void chomp(char* string);
 
 int dis_printf(DIS_LOGS level, const char* format, ...);
 int dis_vprintf(DIS_LOGS level, const char* format, va_list ap);
+/* LOCAL PATCH: whether messages of this level are shown at all */
+int dis_stdio_shows(DIS_LOGS level);
 
 void dis_perror(char* append);
 

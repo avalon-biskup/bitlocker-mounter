@@ -143,7 +143,7 @@ struct UnlockSheet: View {
                 entry
                 Toggle(isOn: $write) {
                     Text("Allow writing")
-                    Text("Back up anything irreplaceable first.").font(.caption).foregroundStyle(.secondary)
+                    Text(NTFSDriver.name == nil ? "No NTFS driver was found, so an NTFS drive will still open read-only." : "Back up anything irreplaceable first.").font(.caption).foregroundStyle(.secondary)
                 }
                 Toggle(isOn: $remember) {
                     Text("Remember in Keychain")

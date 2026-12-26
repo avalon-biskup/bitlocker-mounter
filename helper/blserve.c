@@ -535,15 +535,19 @@ static void restore_header(int fd, const char *file, int force) {
 
 /* From here on this process may use what it already has open and read system libraries, nothing else:
  * a booby-trapped drive that breaks into dislocker finds no files, no network and no programs to run. */
-static void lock_down(const char *dev, const char *log) {
-	char p[4096], *err = NULL;
-	snprintf(p, sizeof p, "(version 1)(deny default)(allow process-fork)(allow signal (target self))(allow sysctl-read)"
+static void quoted(char *out, const char *s) { while (*s) { if (*s == '"' || *s == '\\') *out++ = '\\'; *out++ = *s++; } *out = 0; }
+static void lock_down(const char *dev_, const char *log_) {
+	/* A disk image can have any name: unescaped, a quote in it could rewrite these rules. */
+	static char p[8192], dev[2300], log[2300]; char *err = NULL; int n;
+	if (strlen(dev_) >= sizeof dev / 2 || strlen(log_) >= sizeof log / 2) die(1, "path too long");
+	quoted(dev, dev_); quoted(log, log_);
+	n = snprintf(p, sizeof p, "(version 1)(deny default)(allow process-fork)(allow signal (target self))(allow sysctl-read)"
 		"(allow file-read* (literal \"/\") (subpath \"/usr/lib\") (subpath \"/usr/share\") (subpath \"/System/Library\") (subpath \"/private/var/db/timezone\")"
 		" (literal \"/dev/null\") (literal \"/dev/random\") (literal \"/dev/urandom\") (literal \"/dev/stderr\") (subpath \"/dev/fd\"))"
 		"(allow file-write-data (literal \"/dev/null\") (literal \"/dev/stderr\") (subpath \"/dev/fd\") (literal \"%s\"))"
 		"(allow file-ioctl (literal \"%s\") (literal \"/dev/null\"))(allow network-inbound (local ip \"localhost:*\"))", log, dev);
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-	if (sandbox_init(p, 0, &err)) die(1, "sandbox: %s", err ? err : "?");
+	if (n < 0 || n >= (int)sizeof p || sandbox_init(p, 0, &err)) die(1, "sandbox: %s", err ? err : "?");
 }
 
 int main(int c, char **v) {
@@ -551,6 +555,7 @@ int main(int c, char **v) {
 	if (!restore && !peek && c != 4) die(1, "usage: blserve <device> ro|rw password|recovery|keyfile|clear");
 	struct rlimit nocore = { 0, 0 }; setrlimit(RLIMIT_CORE, &nocore); ptrace(PT_DENY_ATTACH, 0, 0, 0); /* keep keys out of debuggers and crash dumps */
 	umask(077);
+	setvbuf(stdin, NULL, _IONBF, 0); /* or a copy of the password stays in stdio's buffer */
 	readonly = !restore && strcmp(v[2], "rw") != 0; steps = getenv("BL_STEPS") != NULL;
 	const char *su = getenv("BL_OWNER_UID"), *dir = getenv("BL_DIR"); owner = su ? (uid_t)strtoul(su, 0, 10) : getuid();
 	born = time(NULL);

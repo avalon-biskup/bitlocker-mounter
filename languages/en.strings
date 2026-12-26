@@ -477,6 +477,20 @@
 "“%@” was unlocked for reading in %lld s." = "“%@” was unlocked for reading in %lld s.";
 "“%@” wasn't closed properly last time, so it is open for reading only. Run an error check on it in Windows. To write to it before that, lock it and unlock it again." = "“%@” wasn't closed properly last time, so it is open for reading only. Run an error check on it in Windows. To write to it before that, lock it and unlock it again.";
 "“%@” wasn't closed properly last time. Check your recent files, and run an error check on it in Windows when you can." = "“%@” wasn't closed properly last time. Check your recent files, and run an error check on it in Windows when you can.";
+"Drives" = "Drives";
+"Used" = "Used";
+"%@ is installed on this Mac, so you can write to NTFS drives too." = "%@ is installed on this Mac, so you can write to NTFS drives too.";
+"Most BitLocker drives use NTFS. macOS can read it, but not write to it. To add or change files, install an NTFS driver, such as Paragon NTFS or Tuxera NTFS. exFAT and FAT drives can be written without one." = "Most BitLocker drives use NTFS. macOS can read it, but not write to it. To add or change files, install an NTFS driver, such as Paragon NTFS or Tuxera NTFS. exFAT and FAT drives can be written without one.";
+"NTFS is read-only without a driver" = "NTFS is read-only without a driver";
+"No NTFS driver was found on this Mac." = "No NTFS driver was found on this Mac.";
+"No NTFS driver was found, so an NTFS drive will still open read-only." = "No NTFS driver was found, so an NTFS drive will still open read-only.";
+"Open BitLocker drives on your Mac" = "Open BitLocker drives on your Mac";
+"The keychain refused to save it (%@)." = "The keychain refused to save it (%@).";
+"This drive can't be recognized reliably, so its password can't be saved." = "This drive can't be recognized reliably, so its password can't be saved.";
+"Unlock a drive with its password, recovery key or key file, then use it in Finder." = "Unlock a drive with its password, recovery key or key file, then use it in Finder.";
+"Welcome to BitLocker Mounter" = "Welcome to BitLocker Mounter";
+"Your changes are saved and the drive is locked again first." = "Your changes are saved and the drive is locked again first.";
+
 /* Messages of the unlocking tool (helper/blctl) */
 "A file on this drive is open. Close it and try again." = "A file on this drive is open. Close it and try again.";
 "Could not attach the decrypted volume" = "Could not attach the decrypted volume";

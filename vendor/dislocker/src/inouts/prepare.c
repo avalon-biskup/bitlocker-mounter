@@ -73,7 +73,12 @@ int init_keys(bitlocker_dataset_t* dataset, datum_key_t* fvek_datum,
 
 	while(*palgo != 0)
 	{
-		if(dis_crypt_set_fvekey(crypt, *palgo, fvek) == DIS_RET_SUCCESS)
+		/* LOCAL PATCH: never read past a key that is shorter than its algorithm needs */
+		size_t need = *palgo == AES_256_DIFFUSER || *palgo == AES_XTS_256 ? 64 :
+		              *palgo == AES_128_DIFFUSER ? 48 :
+		              *palgo == AES_128_NO_DIFFUSER ? 16 : 32;
+
+		if(size_fvek >= need && dis_crypt_set_fvekey(crypt, *palgo, fvek) == DIS_RET_SUCCESS)
 		{
 			memclean(fvek, size_fvek);
 			return DIS_RET_SUCCESS;

@@ -278,6 +278,9 @@ int get_payload_safe(void* data, void** payload, size_t* size_payload)
  */
 void print_one_datum(DIS_LOGS level, void* datum)
 {
+	if(!dis_stdio_shows(level)) /* LOCAL PATCH */
+		return;
+
 	datum_header_safe_t* header = (datum_header_safe_t*) datum;
 	print_header(level, header);
 
@@ -702,6 +705,17 @@ int get_next_datum(
 			break;
 		}
 
+		/*
+		 * LOCAL PATCH: a datum too small for its own type is never returned: callers read
+		 * the fields of that type (salt, nonce, GUID...), which would lie outside of it
+		 */
+		if(header.value_type < NB_DATUMS_VALUE_TYPES &&
+		   header.datum_size < datum_value_types_prop[header.value_type].size_header)
+		{
+			datum += header.datum_size;
+			continue;
+		}
+
 		if(value_type == UINT16_MAX && entry_type == UINT16_MAX)
 		{
 			/*
@@ -822,6 +836,11 @@ int get_nested_datumvaluetype(void* datum, dis_datums_value_type_t value_type, v
 
 	/* The nested datum found has to be entirely contained into its parent */
 	if(nested_limit < (char*)*datum_nested + nested_header.datum_size)
+		return FALSE;
+
+	/* LOCAL PATCH: and big enough for the fields of its type */
+	if(value_type < NB_DATUMS_VALUE_TYPES &&
+	   nested_header.datum_size < datum_value_types_prop[value_type].size_header)
 		return FALSE;
 
 	return TRUE;
