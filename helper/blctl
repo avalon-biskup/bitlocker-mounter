@@ -1,0 +1,174 @@
+#!/bin/bash
+# blctl mount   <device|image> ro|rw password|recovery|keyfile|clear   (secret on stdin, see blserve.c) ; prints STEP lines, then the disk
+# blctl unmount <device|image>    eject: save everything, lock, and disconnect the drive
+# blctl lock    <device|image>    the same, but leaves the drive connected
+# blctl restore-header <device|image> <backup file> [force]
+# blctl read-header <device|image>   copies the BitLocker header (no keys) to stdout, read-only
+# Runs as the logged-in user; blserve asks for the administrator password through Apple's authopen.
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin LC_ALL=en_US.UTF-8
+umask 077
+HERE="$(cd "$(dirname "$0")" && pwd)"
+fail() { echo "$1" >&2; exit "${2:-1}"; }
+[ "$(id -u)" != 0 ] || fail "Run this without sudo."
+BASE="$(getconf DARWIN_USER_CACHE_DIR)bitlocker-mounter" # unlike the temporary folder, macOS doesn't clean this one while a drive is open
+CMD="$1"; DEV="$2"; MODE="$3"; KIND="$4"
+case "$DEV" in
+  /dev/*) [[ "$DEV" =~ ^/dev/disk[0-9]+(s[0-9]+)?$ ]] || fail "Invalid device."; ID="${DEV#/dev/}" ;;
+  /*) ID="img-$(printf %s "$DEV" | md5 -q | cut -c1-16)"
+      # an open image that was renamed or moved since can still be locked by the name it was opened with
+      [ -f "$DEV" ] || { [[ "$CMD" == unmount || "$CMD" == lock ]] && [ -e "$BASE/$ID/state" ]; } || fail "No such image." ;;
+  *) fail "Invalid device." ;;
+esac
+DIR="$BASE/$ID"; NFS="$DIR/nfs"; STATE="$DIR/state"; RESULT="$BASE/result-$ID"
+get() { sed -n "s/^$1=//p" "$STATE" 2>/dev/null; }
+stat_of() { tr ' ' '\n' < "$DIR/stats" 2>/dev/null | sed -n "s/^$1=//p"; }
+alive() { local c; c="$(ps -o comm= -p "$1" 2>/dev/null)" || return 1; [ "${c##*/}" = blserve ]; }
+mounted() { local m; m="$(/sbin/mount)"; [[ $'\n'"$m" == *$'\n'"/dev/$1 on "* ]]; }
+# macOS gives a disk number (disk19) to the next disk as soon as it is free, so the number alone could be another drive's.
+# The device's inode is new each time. Always check it before unmounting or detaching.
+ours() { if [ -n "${INO:-}" ]; then [ "$(/usr/bin/stat -f %i "/dev/$1" 2>/dev/null)" = "$INO" ]; else [ -e "/dev/$1" ]; fi; }
+step() { echo "STEP $1"; }
+result() { printf 'dev=%s\nname=%s\nresult=%s\n' "$DEV" "$NAME" "$1" > "$RESULT.tmp"; mv "$RESULT.tmp" "$RESULT"; }
+
+teardown() { # img pid force ; never kills the server while the kernel still uses it. Sets SAVED=1 if everything reached the drive.
+  local img="$1" pid="$2" force="$3" i; SAVED=
+  if [ -n "$img" ] && ours "$img"; then
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+      hdiutil detach "/dev/$img" ${force:+-force} >/dev/null 2>&1; ours "$img" || break; sleep 0.5; ours "$img" || break
+    done
+    ours "$img" && return 1
+  fi
+  if /sbin/mount | grep -qF " on $NFS " || /sbin/mount | grep -qF " on /private$NFS "; then
+    umount "$NFS" 2>/dev/null || { [ -n "$force" ] && umount -f "$NFS" 2>/dev/null; } || return 1
+  fi
+  if [ -n "$pid" ] && alive "$pid"; then
+    kill -USR1 "$pid" 2>/dev/null # save to the drive, close it, exit
+    for i in $(seq 600); do alive "$pid" || break; sleep 0.1; done
+    if alive "$pid"; then [ -n "$force" ] && kill -9 "$pid" 2>/dev/null || return 1; fi
+  fi
+  [ "$(stat_of state)" = closed ] && [ "$(stat_of werr)" = 0 ] && SAVED=1
+  rmdir "$NFS" 2>/dev/null; rm -f "$DIR/log" "$DIR/s" "$DIR/stats" "$DIR/header"
+  return 0
+}
+finish() { rm -f "$STATE" "$DIR/keep"; rmdir "$DIR" 2>/dev/null; }
+
+disconnect() { # ejects the physical drive, unless something else on it may be in use
+  [[ "$DEV" == /dev/* ]] && [ ! -e "$DIR/keep" ] || return 1
+  local whole f id; whole="$(sed -E 's/(disk[0-9]+)s[0-9]+$/\1/' <<< "${DEV#/dev/}")"
+  diskutil info "$whole" | grep -qE "Device Location: +Internal" && return 1
+  diskutil list "$whole" | grep -E '^ +[0-9]+:' | grep -vE 'EFI|Microsoft Reserved|Windows Recovery' | awk '{print $NF}' | grep -vxE "$whole|${DEV#/dev/}" | grep -q . && return 1
+  /sbin/mount | grep -qE "^/dev/${whole}(s[0-9]+)? on " && return 1
+  diskutil eject "$whole" >/dev/null 2>&1
+}
+
+supervise() { # tears everything down once the volume is ejected (Finder, app, diskutil) or unplugged
+  local img="$1" pid="$2" gone=0 dead=0 n=0 where="$DEV"
+  # An image counts as unplugged when its folder goes (the drive holding it was pulled out),
+  # not when the file itself is renamed or moved to the Trash: it stays open and keeps working.
+  [[ "$DEV" == /dev/* ]] || where="$(dirname "$DEV")"
+  trap '' TERM HUP INT
+  while :; do
+    sleep 0.5; n=$((n+1))
+    if [ ! -e "$where" ]; then ours "$img" && diskutil unmount force "$img" >/dev/null 2>&1; teardown "$img" "$pid" force; finish; result unplugged; return; fi
+    # Cheap check twice a second; the full one (the PID could have been reused) every 5 s or once something looks wrong.
+    if kill -0 "$pid" 2>/dev/null && { [ $((n % 10)) != 0 ] && [ $dead = 0 ] || alive "$pid"; }; then dead=0; else dead=$((dead+1)); fi # one failed check proves nothing
+    if [ $dead -ge 4 ]; then umount -f "$NFS" 2>/dev/null; ours "$img" && diskutil unmount force "$img" >/dev/null 2>&1; teardown "$img" "$pid" force; finish; result crashed; return; fi
+    if ours "$img" && mounted "$img"; then gone=0; continue; fi
+    gone=$((gone+1)); [ $gone -lt 2 ] && ours "$img" && continue
+    if teardown "$img" "$pid"; then
+      local r=unsaved; [ -n "$SAVED" ] && { r=locked; disconnect && r=safe; }
+      finish; result $r; return
+    fi
+    gone=0
+  done
+}
+
+case "$CMD" in
+mount)
+  [[ "$MODE" == ro || "$MODE" == rw ]] && [[ "$KIND" == password || "$KIND" == recovery || "$KIND" == keyfile || "$KIND" == clear ]] || fail "Bad arguments."
+  mkdir -p "$BASE"; chmod 700 "$BASE"; rm -f "$RESULT"
+  if [ -e "$STATE" ]; then
+    P="$(get pid)"; [ -n "$P" ] && alive "$P" && fail "This drive is already unlocked."
+    # the watcher of a session that just crashed or was unplugged may still be cleaning up
+    P="$(get watcher)"; for i in $(seq 80); do [ -n "$P" ] && [ -e "$STATE" ] && kill -0 "$P" 2>/dev/null || break; sleep 0.5; done
+    umount -f "$NFS" 2>/dev/null; finish; rm -f "$RESULT" # stale: left behind by a crash or restart
+  fi
+  case "$DEV" in /dev/*) if mounted "$ID"; then
+    # BitLocker To Go on a FAT drive: what macOS mounted is only the small unencrypted "discovery" volume
+    P="$(/sbin/mount | sed -n "s|^/dev/$ID on \(.*\) ([^(]*\$|\1|p")"
+    [ -n "$P" ] && [ -e "$P/BitLockerToGo.exe" ] || fail "This volume is already mounted by macOS, so it is not locked."
+    diskutil unmount "$ID" >/dev/null 2>&1; mounted "$ID" && fail "A file on this drive is open. Close it and try again."
+  fi ;; esac
+  mkdir -p "$NFS" || fail "Cannot create $NFS."
+  : > "$DIR/log"
+  exec 3>&1 # progress lines from blserve go straight to our output
+  OUT="$(BL_DIR="$DIR" BL_STEPS=1 "$HERE/blserve" "$DEV" "$MODE" "$KIND" 2>"$DIR/log")"; RC=$?
+  exec 3>&-
+  if [ $RC -ne 0 ]; then
+    L="$(cat "$DIR/log")"; teardown "" "" ; finish
+    case "$L" in
+      *BAD_KEYFILE*) fail "That isn't a BitLocker startup key file (.BEK)." 2 ;;
+      *"No clear key found"*) fail "This drive's protection isn't suspended, so it needs its password or recovery key." 2 ;;
+      *"bekfile"*|*"bek dataset"*|*"bek file"*) fail "That key file doesn't unlock this drive." 2 ;;
+      *"EOW volume GUID not supported for writing"*) fail "This drive uses BitLocker's encrypt-on-write mode, which can only be opened read-only. Turn off “Allow writing” and try again." 6 ;;
+      *"unstable"*) fail "Windows has not finished encrypting or decrypting this drive. Let it finish in Windows first." 7 ;;
+      *"MACs don't match"*|*"decrypting the keys"*|*"recovery password"*|*"VMK datum"*)
+        [ "$KIND" = recovery ] && fail "That recovery key doesn't unlock this drive." 2 || fail "That password doesn't unlock this drive." 2 ;;
+    esac
+    if [ $RC = 10 ]; then
+      case "$L" in
+        *anceled*|*ancelled*) fail "CANCELLED" 10 ;;
+        *"not permitted"*|*"denied"*) fail "macOS blocked access to the drive. Open System Settings › Privacy & Security › Files & Folders, turn on Removable Volumes for BitLocker Mounter, then try again." 11 ;;
+      esac
+      fail "macOS didn't allow access to the drive. $(printf '%s' "$L" | grep -v AUTHOPEN_FAILED | tail -2)" 11
+    fi
+    case $RC in 3) fail "This volume isn't BitLocker-encrypted." 3 ;; 4) fail "$L" 4 ;; esac
+    fail "Could not unlock the drive. $(printf '%s' "$L" | grep -v ERROR | tail -2)"
+  fi
+  read -r _ PORT TOKEN SIZE RMODE <<< "$(printf '%s\n' "$OUT" | grep '^READY ')"; PID="$(printf '%s\n' "$OUT" | sed -n 's/^PID //p')"
+  RO=""; [ "$RMODE" = ro ] && RO=1
+  if ! E="$(mount_nfs -o vers=3,tcp,port=$PORT,mountport=$PORT,nolocks,rwsize=262144,hard,intr,deadtimeout=120,nobrowse${RO:+,rdonly} "127.0.0.1:/$TOKEN" "$NFS" 2>&1)"; then
+    teardown "" "$PID" force; finish; fail "Could not expose the decrypted volume: $E"; fi
+  kill -INFO "$PID" 2>/dev/null # mounted: from now on a repeated mount request is only refused
+  IMG="$(hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount ${RO:+-readonly} "$NFS/volume.img" 2>"$DIR/log" | awk 'NR==1{print $1}')"; IMG="${IMG#/dev/}"
+  if [[ ! "$IMG" =~ ^disk[0-9]+$ ]]; then E="$(cat "$DIR/log")"; teardown "" "$PID" force; finish; fail "Could not attach the decrypted volume: $E"; fi
+  INO="$(/usr/bin/stat -f %i "/dev/$IMG" 2>/dev/null)"
+  chmod 600 "/dev/$IMG" "/dev/r$IMG" 2>/dev/null # other accounts must not read the decrypted disk
+  step files
+  for i in 1 2 3; do
+    mounted "$IMG" && break; E="$(diskutil mount ${RO:+readOnly} "$IMG" 2>&1)"; mounted "$IMG" && break; sleep 1
+  done
+  if ! mounted "$IMG"; then teardown "$IMG" "$PID" force; finish; fail "Unlocked, but macOS could not mount the file system inside: $E"; fi
+  NAME="$(/sbin/mount | sed -n "s|^/dev/$IMG on \(.*\) ([^(]*\$|\1|p")"; NAME="${NAME##*/}"
+  printf 'dev=%s\nimg=%s\npid=%s\nmode=%s\nname=%s\nino=%s\n' "$DEV" "$IMG" "$PID" "$RMODE" "$NAME" "$INO" > "$STATE.tmp"; mv "$STATE.tmp" "$STATE"
+  supervise "$IMG" "$PID" </dev/null >/dev/null 2>&1 &
+  echo "watcher=$!" >> "$STATE"
+  disown
+  echo "$IMG"
+  ;;
+unmount|lock)
+  IMG="$(get img)"; [ -n "$IMG" ] || fail "This drive isn't unlocked."
+  rm -f "$RESULT"; [ "$CMD" = lock ] && : > "$DIR/keep"
+  step save
+  INO="$(get ino)"
+  if ours "$IMG" && mounted "$IMG"; then E="$(diskutil unmount "$IMG" 2>&1)" || { rm -f "$DIR/keep"; fail "BUSY $E" 20; }; fi
+  step close
+  for i in $(seq 600); do
+    if [ -e "$RESULT" ]; then
+      R="$(sed -n 's/^result=//p' "$RESULT")"; echo "RESULT $R"
+      case "$R" in safe|locked) exit 0 ;; *) fail "Some changes could not be saved to the drive." 21 ;; esac
+    fi
+    sleep 0.2
+  done
+  fail "The drive is still finishing its writes. Do not unplug it yet." 22
+  ;;
+read-header)
+  exec "$HERE/blserve" "$DEV" read-header
+  ;;
+restore-header)
+  [ -f "$3" ] || fail "usage: blctl restore-header <device|image> <backup file> [force]"
+  [ -e "$STATE" ] && fail "Eject the drive first."
+  exec "$HERE/blserve" "$DEV" restore-header "$3" $4
+  ;;
+*) fail "usage: blctl mount|unmount|lock|read-header|restore-header …" ;;
+esac
