@@ -144,15 +144,10 @@ The app is built and placed in the `Applications` folder of your home folder. To
 
 ## Under the hood
 
-```mermaid
-flowchart LR
-    A["BitLocker drive"] --> B["blserve<br>unlocks and decrypts"]
-    B -->|private local connection| C["Decrypted disk"]
-    C --> D["macOS<br>NTFS: read-only<br>exFAT, FAT32: read and write"]
-    C -.->|only if installed| E["Separate NTFS driver app"]
-    D --> F["Finder"]
-    E -.-> F
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
+  <img src="docs/images/how-it-works.svg" width="100%" alt="The BitLocker drive is decrypted by blserve, then opened by macOS (NTFS read-only, exFAT and FAT32 read and write) or by a separate NTFS driver if you install one, and appears in Finder">
+</picture>
 
 <details>
 <summary><b>Project layout</b></summary>
