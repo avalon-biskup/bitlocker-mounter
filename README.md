@@ -125,13 +125,29 @@ Copying *to* a drive needs a format your Mac can write: see the [table above](#w
 
 ## Install
 
-You need a Mac with **Apple silicon**, **macOS 15 or later** and **Xcode**. In the folder of this project, run:
+You need a Mac with **Apple silicon** and **macOS 15 or later**.
+
+1. **[Download the latest version](https://github.com/avalon-biskup/bitlocker-mounter/releases/latest)** (the `.zip` file) and open it.
+2. Move **BitLocker Mounter** to your Applications folder, then open it.
+3. macOS says it can't verify the app: click **Done**.
+4. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once per version.
+
+> [!NOTE]
+> The warning appears because the app isn't signed with a paid Apple Developer account, so Apple hasn't checked it. If you prefer, build it yourself from the source code.
+
+<details>
+<summary><b>Build it yourself</b></summary>
+<br>
+
+You also need **Xcode**. In the folder of this project, run:
 
 ```bash
 ./build.sh
 ```
 
 The app is built and placed in the `Applications` folder of your home folder. To update it, eject your drives and quit the app first, then run the same command again.
+
+</details>
 
 ## Use it
 
