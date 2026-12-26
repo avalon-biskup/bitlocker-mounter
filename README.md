@@ -220,7 +220,9 @@ New texts in the app go in `languages/en.strings`; `./build.sh` tells you when o
 
 ## Credits and license
 
-Built on [dislocker](https://github.com/Aorimn/dislocker) by Romain Coltel and its contributors. Licensed under [GPL-2.0-or-later](LICENSE), like dislocker.
+Built on [dislocker](https://github.com/Aorimn/dislocker) by Romain Coltel and its contributors. Licensed under [GPL-2.0-or-later](LICENSE), like dislocker. The dislocker files changed here say so, with the date, on their first line.
+
+App icon by avalon-biskup.
 
 BitLocker and Windows are trademarks of Microsoft. This project is not affiliated with Microsoft, Apple, Paragon Software or Tuxera.
 

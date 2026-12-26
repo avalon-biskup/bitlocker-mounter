@@ -1,4 +1,6 @@
 #!/bin/bash
+# BitLocker Mounter. Copyright (C) 2026 avalon-biskup
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Builds "BitLocker Mounter.app" and installs it in ~/Applications (INSTALL_DIR=<folder> to put it elsewhere).
 #
 # To make a copy that opens on other Macs without a warning, you need a paid Apple Developer account:

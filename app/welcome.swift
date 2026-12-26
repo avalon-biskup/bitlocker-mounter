@@ -1,3 +1,5 @@
+// BitLocker Mounter. Copyright (C) 2026 avalon-biskup
+// SPDX-License-Identifier: GPL-2.0-or-later
 import SwiftUI
 
 // MARK: - Shown the first time the app is opened, and from the Help menu

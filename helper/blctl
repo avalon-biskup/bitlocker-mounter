@@ -1,4 +1,6 @@
 #!/bin/bash
+# BitLocker Mounter. Copyright (C) 2026 avalon-biskup
+# SPDX-License-Identifier: GPL-2.0-or-later
 # blctl mount   <device|image> ro|rw password|recovery|keyfile|clear   (secret on stdin, see blserve.c) ; prints STEP lines, then the disk
 # blctl unmount <device|image>    eject: save everything, lock, and disconnect the drive
 # blctl lock    <device|image>    the same, but leaves the drive connected

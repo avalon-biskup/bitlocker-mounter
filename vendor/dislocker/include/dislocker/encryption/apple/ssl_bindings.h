@@ -1,3 +1,4 @@
+/* Added to dislocker for BitLocker Mounter by avalon-biskup, based on ../openssl/ssl_bindings.h. Last changed 2026-12-26. */
 /* -*- coding: utf-8 -*- */
 /* -*- mode: c -*- */
 /*

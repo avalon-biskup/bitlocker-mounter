@@ -1,3 +1,5 @@
+// BitLocker Mounter. Copyright (C) 2026 avalon-biskup
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Builds a synthetic BitLocker (v2, AES-XTS-128) volume around a plain NTFS (or FAT) image. TEST USE ONLY.
 // Environment: CBC=1 "compatible mode"; BEK=<file> also adds a startup key and writes its key file; CLEAR=1 suspends
 // protection; TOGO=<FAT image as large as the result> makes a BitLocker To Go volume with that discovery volume.

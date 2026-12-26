@@ -1,3 +1,5 @@
+// BitLocker Mounter. Copyright (C) 2026 avalon-biskup
+// SPDX-License-Identifier: GPL-2.0-or-later
 // swift make.swift source.webp out.iconset : cuts the rounded square out of the artwork and renders the macOS icon sizes
 import AppKit
 let src = NSImage(contentsOfFile: CommandLine.arguments[1])!.cgImage(forProposedRect: nil, context: nil, hints: nil)!

@@ -1,3 +1,5 @@
+// BitLocker Mounter. Copyright (C) 2026 avalon-biskup
+// SPDX-License-Identifier: GPL-2.0-or-later
 import SwiftUI
 
 // MARK: - Main window, laid out like Disk Utility: drives in the sidebar, the chosen one with its capacity and details beside it

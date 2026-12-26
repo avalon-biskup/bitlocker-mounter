@@ -1,4 +1,6 @@
 #!/bin/bash
+# BitLocker Mounter. Copyright (C) 2026 avalon-biskup
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Builds build/blserve. AES and SHA-256 come from macOS (encryption/apple), so it needs nothing but Apple's tools.
 set -euo pipefail; cd "$(dirname "$0")"
 D=vendor/dislocker; mkdir -p build

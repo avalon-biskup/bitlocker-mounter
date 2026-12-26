@@ -1,3 +1,4 @@
+/* Modified for BitLocker Mounter by avalon-biskup, last on 2026-12-11. The changes are marked LOCAL PATCH. */
 /* -*- coding: utf-8 -*- */
 /* -*- mode: c -*- */
 /*

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# BitLocker Mounter. Copyright (C) 2026 avalon-biskup
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Languages of BitLocker Mounter. Each one is a single text file: languages/<code>.strings
 
   ./language.py add pl       start a new language: creates languages/pl.strings, ready to fill in

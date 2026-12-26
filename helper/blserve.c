@@ -1,3 +1,5 @@
+// BitLocker Mounter. Copyright (C) 2026 avalon-biskup
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
  * blserve - unlocks a BitLocker volume with libdislocker and exposes the
  * decrypted volume as ONE file through a private NFSv3 server on 127.0.0.1.
