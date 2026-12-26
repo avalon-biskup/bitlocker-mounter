@@ -1,6 +1,6 @@
 # BitLocker Mounter
 
-Opens BitLocker drives on Apple silicon Macs (macOS 26+), read-only or read/write. No macFUSE or kernel extension of its own.
+Opens BitLocker drives on Apple silicon Macs (macOS 15+), read-only or read/write. No macFUSE or kernel extension of its own.
 
     drive → blserve (dislocker + private local NFS server) → decrypted disk image → macOS / Paragon NTFS → Finder
 
@@ -10,9 +10,9 @@ Opens BitLocker drives on Apple silicon Macs (macOS 26+), read-only or read/writ
 - `helper/blserve.c` – unlocks the volume and serves it, sandboxed, to macOS only
   (real drives are opened with Apple's `authopen`, so nothing runs as root)
 - `helper/blctl` – mount / eject / lock, plus a watcher that cleans up after an eject or unplug
-- `vendor/dislocker` – dislocker 0.7.4 with small fixes marked `LOCAL PATCH`
-- `tests/mkbl.c` – makes throwaway BitLocker test volumes from a plain NTFS image
-- `./build.sh` – rebuild and install in `~/Applications` (needs Xcode and Homebrew `openssl@4`). Eject drives and quit the app first.
+- `vendor/dislocker` – dislocker 0.7.4 with small fixes marked `LOCAL PATCH`; AES and SHA-256 come from macOS, not OpenSSL
+- `tests/mkbl.c` – makes throwaway BitLocker test volumes from a plain NTFS image (this one needs Homebrew `openssl@4`)
+- `./build.sh` – rebuild and install in `~/Applications` (needs only Xcode). Eject drives and quit the app first.
 
 Writing to NTFS needs an NTFS driver with write support (Paragon NTFS for Mac here). Without one, drives open read-only.
 

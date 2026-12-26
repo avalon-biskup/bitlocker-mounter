@@ -21,18 +21,18 @@ cat > "build/$A/Contents/Info.plist" <<'P'
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleIconFile</key><string>AppIcon</string><key>CFBundleExecutable</key><string>BitLockerMounter</string><key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.1</string><key>CFBundleVersion</key><string>2</string>
-<key>LSMinimumSystemVersion</key><string>26.0</string><key>NSHighResolutionCapable</key><true/>
+<key>LSMinimumSystemVersion</key><string>15.0</string><key>NSHighResolutionCapable</key><true/>
 <key>NSRemovableVolumesUsageDescription</key><string>BitLocker Mounter reads your encrypted drive to unlock it.</string>
 </dict></plist>
 P
 M=build/meta; rm -rf $M; mkdir -p $M/strings
 echo '["AppIntent","EntityQuery","AppEntity","TransientEntity","AppEnum","AppShortcutProviding","AppShortcutsProvider","AnyResolverProviding","AppIntentsPackage","DynamicOptionsProvider"]' > $M/protocols.json
-swiftc -O -wmo -parse-as-library -swift-version 5 -target arm64-apple-macosx26.0 -module-name BitLockerMounter app/*.swift -o "build/$A/Contents/MacOS/BitLockerMounter" \
+swiftc -O -wmo -parse-as-library -swift-version 5 -target arm64-apple-macosx15.0 -module-name BitLockerMounter app/*.swift -o "build/$A/Contents/MacOS/BitLockerMounter" \
  -emit-localized-strings -emit-localized-strings-path $M/strings -emit-const-values-path $M/app.swiftconstvalues -Xfrontend -const-gather-protocols-file -Xfrontend $M/protocols.json
 # Shortcuts finds the app's actions in this metadata
 ls "$PWD"/app/*.swift > $M/sources; echo "$PWD/$M/app.swiftconstvalues" > $M/consts
 "$(xcrun --find appintentsmetadataprocessor)" --output "build/$A/Contents/Resources" --toolchain-dir "$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")" --module-name BitLockerMounter \
- --sdk-root "$(xcrun --show-sdk-path)" --xcode-version "$(xcodebuild -version | awk '/Build/{print $3}')" --platform-family macOS --deployment-target 26.0 --target-triple arm64-apple-macosx26.0 \
+ --sdk-root "$(xcrun --show-sdk-path)" --xcode-version "$(xcodebuild -version | awk '/Build/{print $3}')" --platform-family macOS --deployment-target 15.0 --target-triple arm64-apple-macosx15.0 \
  --source-file-list $M/sources --swift-const-vals-list $M/consts --force > $M/intents.log 2>&1 || { cat $M/intents.log; exit 1; }
 # Every language in languages/ (see language.py)
 python3 -I language.py build "build/$A/Contents/Resources" $M/strings

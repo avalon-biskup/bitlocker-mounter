@@ -26,7 +26,7 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
-#include <openssl/sha.h>
+#include "ssl_bindings.h"
 #include <poll.h>
 #include <pthread.h>
 #include <signal.h>
