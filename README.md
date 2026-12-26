@@ -1,3 +1,12 @@
+> [!CAUTION]
+> ## Back up your data first. Use this app at your own risk.
+>
+> ### This is a personal project and has had no independent security audit.
+>
+> **It has been tested on several drives, with several terabytes read and written. Even so, I can't take responsibility for any data loss.**
+>
+> **Keep a backup of anything you can't replace, especially before you allow writing.**
+
 <div align="center">
 
 <img src="docs/images/icon.png" width="128" alt="BitLocker Mounter icon">
@@ -138,9 +147,6 @@ The app is built and placed in the `Applications` folder of your home folder. To
 - **The unlocking tool is sandboxed**, and uses the encryption built into macOS.
 - **Your keys stay on your Mac**, in the login keychain, and only if you ask.
 - **No network access needed.** Decrypted data goes through a private connection that never leaves your Mac.
-
-> [!CAUTION]
-> This is a personal project and has had no independent security audit. Keep a backup of anything you can't replace, especially before you allow writing.
 
 ## Under the hood
 
