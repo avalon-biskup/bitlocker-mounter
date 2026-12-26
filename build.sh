@@ -15,6 +15,7 @@ case "$(ps -axo comm=)" in *"$TO/$A/Contents/"*) echo "Eject your drives and qui
 rm -rf "build/$A"; mkdir -p "build/$A/Contents/MacOS" "build/$A/Contents/Resources"
 cp build/blserve helper/blctl "build/$A/Contents/Resources/"; chmod 755 "build/$A/Contents/Resources/"*
 cp app/icon/AppIcon.icns "build/$A/Contents/Resources/"
+cp app/Credits.rtf "build/$A/Contents/Resources/" # shown in the About window
 cp vendor/dislocker/LICENSE.txt "build/$A/Contents/Resources/LICENSE.txt"
 cat > "build/$A/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
