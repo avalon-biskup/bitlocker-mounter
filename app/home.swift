@@ -69,7 +69,7 @@ struct Sidebar: View {
                     if model.scanning { ProgressView().controlSize(.mini); Text("Looking for drives…") }
                     else if model.awake { Image(systemName: "cup.and.saucer.fill"); Text("Keeping your Mac awake while files are moving") }
                     else { Text(summary) }
-                }.font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }.font(.caption).foregroundStyle(.secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true) // the limit matters: the split view also measures this at almost no width, and a tall column of text would push the whole window's content out of view
                 HStack(spacing: 14) {
                     Button { model.addImage() } label: { Image(systemName: "plus") }.help("Open a raw image of a BitLocker volume").accessibilityLabel("Open Image")
                     Button { model.refresh() } label: { Image(systemName: "arrow.clockwise") }.help("Look for drives again").accessibilityLabel("Refresh").disabled(model.scanning)
